@@ -30,14 +30,30 @@ public class FilterTaskAuth extends OncePerRequestFilter {
             //Pegar a autenticação (Usuaeio e senha)
             var authorization = request.getHeader("Authorization");
         
+            // Sem login no formato Basic, a rota não é liberada
+            if (authorization == null || !authorization.startsWith("Basic ")) {
+                response.sendError(401);
+                return;
+            }
+
             var authEncoded = authorization.substring("Basic".length()).trim();
 
-            byte[] authDecode = Base64.getDecoder().decode(authEncoded);
+            byte[] authDecode;
+            try {
+                authDecode = Base64.getDecoder().decode(authEncoded);
+            } catch (IllegalArgumentException e) {
+                response.sendError(401);
+                return;
+            }
 
             var authString = new String(authDecode);
 
             //["usuario", "senha"]
-            String[] credentials = authString.split(":");
+            String[] credentials = authString.split(":", 2);
+            if (credentials.length < 2) {
+                response.sendError(401);
+                return;
+            }
             String userName = credentials[0];
             String password = credentials[1];
 
